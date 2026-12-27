@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="马原刷题">
+<meta name="theme-color" content="#f4f6fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+<title>马原刷题 · 刷题与错题本</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="app-header">
+    <div class="header-row primary-row">
+      <div class="mode-tabs" role="tablist" aria-label="主模式切换">
+        <button class="mode-tab active" id="modeQuizBtn" role="tab" aria-selected="true" data-mode="quiz">题库刷题</button>
+        <button class="mode-tab" id="modeWrongBtn" role="tab" aria-selected="false" data-mode="wrong">
+          <span>错题本</span>
+          <span class="badge zero" id="wrongBadge">0</span>
+        </button>
+      </div>
+      <div class="header-actions">
+        <span class="offline-pill hidden" id="offlineStatusPill" title="离线缓存状态">
+          <i class="offline-dot"></i>
+          <span id="offlineStatusText">离线缓存准备中…</span>
+        </span>
+        <button class="save-pill saved" id="saveStatusBtn" type="button" title="本地数据自动保存状态">
+          <i class="save-dot"></i>
+          <span id="saveStatusText">已加载</span>
+        </button>
+        <button class="icon-btn" id="openManageBtn" type="button">题库/数据</button>
+      </div>
+    </div>
+
+    <div class="quiz-subheader" id="quizSubheader">
+      <div class="bank-strip" id="bankStrip" aria-label="快速切换题库"></div>
+      <div class="top-info">
+        <div class="brand">
+          <span class="name" id="bankTitle">单选题</span>
+          <span class="type-tag" id="topTag">单选题</span>
+        </div>
+        <div class="stat" id="topStat">已答 0/0</div>
+      </div>
+      <div class="bar"><i id="progressBar" style="width:0%"></i></div>
+      <div class="meta">
+        <span id="metaLeft">第 0 / 0 题</span>
+        <span id="metaRight">开始作答吧</span>
+      </div>
+    </div>
+
+    <div class="wrong-subheader hidden" id="wrongSubheader">
+      <div class="wrong-summary-row">
+        <div class="brand">
+          <span class="name">错题本</span>
+          <span class="type-tag warn" id="wrongSummaryTag">待攻克 0 题</span>
+        </div>
+        <div class="stat" id="wrongMasteredStat">已掌握 0 题</div>
+      </div>
+      <div class="bar"><i id="wrongProgressBar" style="width:0%"></i></div>
+      <div class="meta">
+        <span id="wrongMetaLeft">本轮重做</span>
+        <span id="wrongMetaRight">答对不会自动移出，确认掌握后可手动移出</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="ios-banner hidden" id="iosInstallBanner" role="note">
+      <div class="ios-banner-text">
+        <strong>添加到主屏幕，离线全屏刷题：</strong>点 Safari 底部「分享」→「添加到主屏幕」，即可断网刷题并防止系统清理进度。
+      </div>
+      <button class="ios-banner-close" id="dismissIosBannerBtn" type="button" aria-label="关闭提示">×</button>
+    </div>
+
+    <!-- 题库刷题视图 -->
+    <section id="quizSection">
+      <div class="card" id="quizCard">
+        <div class="empty-box">正在加载题库与本地进度…</div>
+      </div>
+      <div class="nav" id="quizNav">
+        <button id="prevBtn" type="button">← 上一题</button>
+        <button class="grid-btn" id="gridBtn" type="button">题号</button>
+        <button id="nextBtn" type="button">下一题 →</button>
+      </div>
+      <div class="sheet" id="sheet">
+        <div class="sheet-head">
+          <span class="sheet-title">题目列表</span>
+          <span class="sheet-sub" id="sheetSub"></span>
+        </div>
+        <div class="nums" id="nums"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--green)"></i>答对</span>
+          <span><i class="dot" style="background:var(--red)"></i>答错</span>
+          <span><i class="dot" style="background:var(--border)"></i>未答</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn sec" id="wrongModeBtn" type="button">只看本库错题</button>
+          <button class="btn sec danger-confirm" id="resetProgressBtn" data-label="清空当前题库进度" type="button">清空当前题库进度</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 错题本视图 -->
+    <section id="wrongSection" class="hidden">
+      <div class="toolbar-card">
+        <div class="toolbar-row">
+          <div class="seg-group" id="wrongViewTabs" role="tablist" aria-label="错题本视图">
+            <button class="seg-btn active" data-view="redo" type="button">错题重做</button>
+            <button class="seg-btn" data-view="list" type="button">错题清单 <span class="mini-count" id="wrongListCount">0</span></button>
+            <button class="seg-btn" data-view="mastered" type="button">已掌握 (<span id="masteredCount">0</span>)</button>
+          </div>
+        </div>
+        <div class="toolbar-row controls-row">
+          <div class="filter-group" id="wrongFilterGroup" aria-label="按题型筛选">
+            <button class="pill active" data-filter="all" type="button">全部</button>
+            <button class="pill" data-filter="single" type="button">单选题</button>
+            <button class="pill" data-filter="multi" type="button">多选题</button>
+            <button class="pill" data-filter="judge" type="button">判断题</button>
+          </div>
+          <div class="sort-group">
+            <label class="sr-only" for="wrongSortSelect">排序方式</label>
+            <select id="wrongSortSelect" class="sort-select" aria-label="排序方式">
+              <option value="order">原题顺序</option>
+              <option value="random">随机乱序</option>
+              <option value="freq">高频错题优先</option>
+            </select>
+            <button class="mini-btn hidden" id="reshuffleBtn" type="button">重新洗牌</button>
+            <button class="mini-btn danger-confirm" id="clearWrongBookBtn" data-label="清空错题本" type="button">清空错题本</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 错题重做面板 -->
+      <div id="wrongRedoPane">
+        <div class="card" id="wrongRedoCard"></div>
+        <div class="nav" id="wrongNav">
+          <button id="wrongPrevBtn" type="button">← 上一题</button>
+          <button class="grid-btn" id="wrongGridBtn" type="button">错题号</button>
+          <button id="wrongNextBtn" type="button">下一题 →</button>
+        </div>
+        <div class="sheet" id="wrongSheet">
+          <div class="sheet-head">
+            <span class="sheet-title">本轮重做题号卡</span>
+            <span class="sheet-sub" id="wrongSheetSub"></span>
+          </div>
+          <div class="nums" id="wrongNums"></div>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--green)"></i>本轮答对</span>
+            <span><i class="dot" style="background:var(--red)"></i>本轮答错</span>
+            <span><i class="dot" style="background:var(--border)"></i>本轮未答</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 错题清单 / 已掌握列表面板 -->
+      <div id="wrongListPane" class="hidden">
+        <div id="wrongListContainer" class="wrong-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="appFooter">本地自动保存 · A-E / 1-5 选择，Enter 提交，← → 翻页</footer>
+</div>
+
+<!-- 题库与数据管理弹窗 -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="panel">
+    <h2 id="modalTitle">
+      <span>题库与数据管理</span>
+      <button class="close" id="closeModalBtn" type="button" aria-label="关闭">×</button>
+    </h2>
+
+    <div class="panel-section">
+      <div class="section-title">我的题库 <span class="section-sub">点「切换」换题库，各题库进度独立保存</span></div>
+      <div id="bankList" class="bank-list"></div>
+      <div class="btn-row">
+        <button class="btn sec danger-confirm" id="resetProgressBtn2" data-label="清空当前题库进度" type="button">清空当前题库进度</button>
+        <span class="inline-note">仅清空当前题库刷题进度，不影响错题本</span>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">新增自定义题库</div>
+      <label for="bankName">题库名称</label>
+      <input type="text" id="bankName" placeholder="例如：马原模拟卷">
+      <label for="bankText">粘贴题目（或选择文件）</label>
+      <textarea id="bankText" placeholder="1. 题干（  ）&#10;A. 选项一&#10;B. 选项二&#10;C. 选项三&#10;D. 选项四&#10;答案：AB&#10;解析：可选"></textarea>
+      <div class="btn-row">
+        <button class="btn" id="importTextBtn" type="button">导入并切换</button>
+        <label class="btn sec file-btn">从文件导入<input type="file" id="fileInput" accept=".txt,.md,.json,.csv" style="display:none"></label>
+      </div>
+      <p class="tip">支持「题号. 题干 / A. 选项 / 答案：AB / 解析：……」常见文本格式，也支持 JSON 数组。答案含多个字母时自动按多选题处理。</p>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-title">本地数据备份与恢复 <span class="section-sub">包含刷题进度、错题本与自定义题库</span></div>
+      <div class="btn-row">
+        <button class="btn sec" id="exportBackupBtn" type="button">导出 JSON 备份</button>
+        <label class="btn sec file-btn">导入 JSON 备份<input type="file" id="importBackupInput" accept=".json" style="display:none"></label>
+      </div>
+      <div class="backup-confirm hidden" id="backupConfirmBox">
+        <div class="backup-summary" id="backupSummaryText"></div>
+        <div class="btn-row">
+          <button class="btn danger" id="confirmBackupBtn" type="button">确认覆盖当前数据</button>
+          <button class="btn sec" id="cancelBackupBtn" type="button">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>
